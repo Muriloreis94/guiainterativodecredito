@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Interativo de Crédito Rápido</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Finance -->
+    <!-- Application Structure Plan: A user-centric, single-page dashboard. The flow starts with an interactive self-assessment ("Qual é o seu Perfil?") which personalizes the user journey. Next, the "Vias Expressas" section uses an interactive card layout to present the 5 credit options in a digestible format. A dynamic, filterable bar chart ("Comparador de Crédito") provides an immediate visual comparison of these options based on speed, ease of approval, and average interest, aiding quick decision-making. Finally, the "Aumente Suas Chances" section uses an accordion to present actionable tips. This structure was chosen to transform the linear text of the report into a guided, interactive experience, moving the user from self-discovery to informed action, which is more effective for usability and engagement. -->
+    <!-- Visualization & Content Choices: 1. Report Info: Credit Score Ranges -> Goal: Personalize user journey -> Viz: Interactive buttons -> Interaction: User selection highlights relevant options -> Justification: Makes the app's advice feel tailored and more relevant than static text. -> Method: JS/CSS. 2. Report Info: 5 types of fast credit -> Goal: Organize & Inform -> Viz: Interactive cards -> Interaction: Click/tap to expand and see details -> Justification: Breaks down information into digestible chunks, preventing user overload and encouraging exploration. -> Method: JS/Tailwind. 3. Report Info: Implicit comparison of credit types -> Goal: Compare -> Viz: Horizontal Bar Chart -> Interaction: Filter buttons update chart data (Speed vs. Ease vs. Interest) -> Justification: A visual chart is far more effective for comparison than reading descriptive paragraphs, providing instant clarity. -> Library: Chart.js (Canvas). 4. Report Info: Tips to improve credit -> Goal: Inform & Engage -> Viz: Accordion component -> Interaction: Click to expand/collapse tips -> Justification: Keeps the UI clean and focused, allowing users to absorb one piece of advice at a time. -> Method: JS/Tailwind. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F7F4; 
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px; 
+            max-height: 50vh;
+        }
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .card-flip {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .card-flip.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+        .nav-button[aria-current="page"] {
+            background-color: #3B82F6;
+            color: white;
+        }
+    </style>
+</head>
+<body class="text-[#333333]">
+
+    <div id="app" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-[#2c5282] mb-2">Guia Interativo de Crédito Rápido</h1>
+            <p class="text-lg text-gray-600">Navegue pelas melhores opções e descubra o caminho mais rápido para o seu crédito.</p>
+        </header>
+
+        <nav class="flex justify-center space-x-2 mb-12 flex-wrap">
+            <a href="#perfil" class="nav-button py-2 px-4 rounded-full bg-white shadow-sm hover:bg-blue-100 transition-colors">Seu Perfil</a>
+            <a href="#opcoes" class="nav-button py-2 px-4 rounded-full bg-white shadow-sm hover:bg-blue-100 transition-colors">Vias Expressas</a>
+            <a href="#comparador" class="nav-button py-2 px-4 rounded-full bg-white shadow-sm hover:bg-blue-100 transition-colors">Comparador</a>
+            <a href="#dicas" class="nav-button py-2 px-4 rounded-full bg-white shadow-sm hover:bg-blue-100 transition-colors">Aumente Suas Chances</a>
+        </nav>
+
+        <main class="space-y-16">
+            
+            <section id="perfil" class="p-8 bg-white rounded-2xl shadow-lg">
+                <h2 class="text-3xl font-bold text-center mb-2 text-[#2c5282]">Qual é o seu Perfil?</h2>
+                <p class="text-center text-gray-600 mb-8">Entender seu ponto de partida é o primeiro passo. Selecione seu score de crédito para ver uma análise rápida e recomendações personalizadas que aparecerão nas seções seguintes.</p>
+                <div class="flex flex-col md:flex-row justify-center gap-4 mb-4">
+                    <button data-score="baixo" class="score-btn flex-1 p-4 border-2 border-transparent rounded-lg text-center transition-all duration-300 bg-red-100 hover:border-red-500 hover:shadow-md">
+                        <span class="text-2xl">📉</span>
+                        <h3 class="font-bold text-lg">Baixo (Abaixo de 300)</h3>
+                        <p class="text-sm">Foco em reconstruir a confiança.</p>
+                    </button>
+                    <button data-score="medio" class="score-btn flex-1 p-4 border-2 border-transparent rounded-lg text-center transition-all duration-300 bg-yellow-100 hover:border-yellow-500 hover:shadow-md">
+                         <span class="text-2xl">📊</span>
+                        <h3 class="font-bold text-lg">Médio (300-700)</h3>
+                        <p class="text-sm">Boas chances, com algumas opções.</p>
+                    </button>
+                    <button data-score="alto" class="score-btn flex-1 p-4 border-2 border-transparent rounded-lg text-center transition-all duration-300 bg-green-100 hover:border-green-500 hover:shadow-md">
+                         <span class="text-2xl">🚀</span>
+                        <h3 class="font-bold text-lg">Alto (Acima de 700)</h3>
+                        <p class="text-sm">Muitas portas abertas para você.</p>
+                    </button>
+                </div>
+                 <div id="perfil-feedback" class="text-center p-4 rounded-lg bg-gray-100 min-h-[50px] transition-opacity duration-500 opacity-0"></div>
+            </section>
+
+            <section id="opcoes">
+                <h2 class="text-3xl font-bold text-center mb-2 text-[#2c5282]">Explore as Vias Expressas</h2>
+                <p class="text-center text-gray-600 mb-8">Estas são as 5 modalidades mais eficientes para conseguir crédito em tempo recorde. Clique em um cartão para saber mais detalhes e ver se é a opção certa para você.</p>
+                <div id="opcoes-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                </div>
+            </section>
+            
+            <section id="comparador" class="p-8 bg-white rounded-2xl shadow-lg">
+                <h2 class="text-3xl font-bold text-center mb-2 text-[#2c5282]">Comparador de Crédito</h2>
+                <p class="text-center text-gray-600 mb-8">Ainda em dúvida? Use nosso comparador visual para analisar as opções de crédito com base nos critérios mais importantes. Selecione um filtro para ver os resultados.</p>
+                <div class="flex justify-center space-x-2 mb-6 flex-wrap gap-2">
+                    <button data-filter="velocidade" class="filter-btn py-2 px-5 rounded-full bg-blue-500 text-white shadow-md hover:bg-blue-600 transition-colors">Velocidade de Aprovação</button>
+                    <button data-filter="facilidade" class="filter-btn py-2 px-5 rounded-full bg-gray-200 text-gray-800 hover:bg-gray-300 transition-colors">Facilidade de Aprovação</button>
+                    <button data-filter="juros" class="filter-btn py-2 px-5 rounded-full bg-gray-200 text-gray-800 hover:bg-gray-300 transition-colors">Juros Médios</button>
+                </div>
+                <div class="chart-container">
+                    <canvas id="creditChart"></canvas>
+                </div>
+            </section>
+
+            <section id="dicas">
+                <h2 class="text-3xl font-bold text-center mb-2 text-[#2c5282]">Aumente Suas Chances</h2>
+                <p class="text-center text-gray-600 mb-8">Adote hábitos financeiros positivos para fortalecer seu perfil de crédito. Clique em cada estratégia para ver os detalhes e como aplicá-la no seu dia a dia.</p>
+                <div id="dicas-container" class="space-y-4 max-w-4xl mx-auto">
+                </div>
+            </section>
+        </main>
+
+        <footer class="text-center mt-16 pt-8 border-t border-gray-200">
+            <p class="text-gray-500">&copy; 2025 Guia Interativo de Crédito. Todos os direitos reservados.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const data = {
+                opcoes: [
+                    { id: 'digital', title: 'Cartão de Crédito Digital', icon: '💳', why: 'Abertura de conta e análise 100% online, com aprovação em minutos e cartão virtual imediato.', who: 'Nubank, C6 Bank, Inter, Neon.', recommendation: 'Excelente para quem busca agilidade e não quer burocracia. Ideal para scores médios e altos.', score: ['medio', 'alto'] },
+                    { id: 'varejo', title: 'Cartões de Lojas de Varejo', icon: '🛍️', why: 'Análise de crédito mais flexível, especialmente para clientes da loja, com aprovação que pode ser instantânea no ponto de venda.', who: 'Magazine Luiza, Americanas, Pernambucanas.', recommendation: 'Boa opção para quem já é cliente da loja e precisa de um limite para compras específicas. Atende a scores baixos a médios.', score: ['baixo', 'medio'] },
+                    { id: 'online', title: 'Empréstimo Pessoal Online', icon: '💻', why: 'Plataformas digitais automatizam a análise e conectam você a diversas financeiras, agilizando a liberação do dinheiro.', who: 'Fintechs como Creditas e Juno.', recommendation: 'Útil para quem precisa de dinheiro vivo rapidamente. As taxas variam, sendo melhor para scores médios e altos.', score: ['medio', 'alto'] },
+                    { id: 'consignado', title: 'Crédito Consignado', icon: '📄', why: 'Aprovação quase garantida devido ao baixo risco, já que o pagamento é descontado diretamente do salário ou benefício.', who: 'Aposentados, pensionistas do INSS, servidores públicos.', recommendation: 'A opção com os juros mais baixos e maior facilidade de aprovação para o público elegível, independentemente do score.', score: ['baixo', 'medio', 'alto'] },
+                    { id: 'prepago', title: 'Cartão Pré-pago', icon: '🎁', why: 'Não há análise de crédito. A aprovação é imediata, pois você carrega o valor que deseja usar.', who: 'PagBank, Mercado Pago.', recommendation: 'Solução garantida para quem tem score baixo ou nome negativado e precisa de um cartão para compras.', score: ['baixo'] }
+                ],
+                comparador: {
+                    velocidade: {
+                        label: 'Velocidade de Aprovação (Mais rápido = maior valor)',
+                        data: [5, 4, 4, 3, 5],
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)'
+                    },
+                    facilidade: {
+                        label: 'Facilidade de Aprovação (Mais fácil = maior valor)',
+                        data: [3, 4, 3, 5, 5],
+                        backgroundColor: 'rgba(16, 185, 129, 0.7)'
+                    },
+                    juros: {
+                        label: 'Juros Médios (Menor juros = maior valor)',
+                        data: [3, 2, 2, 5, 5],
+                        backgroundColor: 'rgba(239, 68, 68, 0.7)'
+                    }
+                },
+                dicas: [
+                    { title: 'Mantenha o Cadastro Positivo Ativo', content: 'Esta ferramenta é um currículo da sua vida financeira. Ela registra seus pagamentos em dia, mostrando ao mercado que você é um bom pagador. Verifique nos sites dos birôs de crédito, como Serasa, se o seu está ativo.'},
+                    { title: 'Movimente sua Conta Bancária', content: 'Ter um bom relacionamento com seu banco conta pontos. Use sua conta principal para receber seu salário, pagar contas e fazer transações. Isso cria um histórico financeiro sólido e aumenta a confiança da instituição.'},
+                    { title: 'Comprove sua Renda Corretamente', content: 'A transparência é sua aliada. Se for autônomo, organize seus extratos bancários, declaração de imposto de renda ou recibos. Quanto mais clara e consistente for sua comprovação de renda, maiores suas chances.'},
+                    { title: 'Evite Múltiplas Solicitações Simultâneas', content: 'Cada vez que você pede crédito, uma consulta é feita em seu CPF. Várias consultas em um curto período de tempo podem ser vistas como um sinal de "desespero financeiro", o que pode diminuir seu score e suas chances de aprovação.'}
+                ]
+            };
+
+            const opcoesContainer = document.getElementById('opcoes-container');
+            const dicasContainer = document.getElementById('dicas-container');
+            const perfilFeedback = document.getElementById('perfil-feedback');
+            
+            function renderOpcoes(selectedScore = null) {
+                opcoesContainer.innerHTML = '';
+                data.opcoes.forEach(opcao => {
+                    const isRecommended = selectedScore && opcao.score.includes(selectedScore);
+                    const cardHTML = `
+                        <div class="card-wrapper perspective-[1000px] group">
+                           <div class="relative card-flip w-full h-64 ${isRecommended ? 'shadow-green-300 shadow-lg ring-2 ring-green-400' : ''} rounded-2xl">
+                                <div class="card-front absolute w-full h-full p-6 bg-white rounded-2xl shadow-lg flex flex-col items-center justify-center text-center cursor-pointer">
+                                    <div class="text-5xl mb-4">${opcao.icon}</div>
+                                    <h3 class="text-xl font-bold text-[#2c5282]">${opcao.title}</h3>
+                                    ${isRecommended ? '<p class="mt-2 text-sm font-semibold text-green-600">Recomendado para você!</p>' : ''}
+                                    <p class="absolute bottom-4 text-xs text-gray-400 group-hover:text-blue-500">Clique para saber mais</p>
+                                </div>
+                                <div class="card-back absolute w-full h-full p-6 bg-blue-500 text-white rounded-2xl shadow-lg flex flex-col justify-center">
+                                    <h4 class="font-bold mb-2">Por que é rápido?</h4>
+                                    <p class="text-sm mb-3">${opcao.why}</p>
+                                    <h4 class="font-bold mb-2">Quem oferece?</h4>
+                                    <p class="text-sm font-semibold">${opcao.who}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    opcoesContainer.innerHTML += cardHTML;
+                });
+
+                document.querySelectorAll('.card-wrapper').forEach(card => {
+                    card.addEventListener('click', () => {
+                        card.querySelector('.card-flip').classList.toggle('is-flipped');
+                    });
+                });
+            }
+
+            function renderDicas() {
+                dicasContainer.innerHTML = '';
+                data.dicas.forEach(dica => {
+                    const dicaHTML = `
+                        <div class="dica-item bg-white rounded-lg shadow-sm">
+                            <button class="dica-header w-full flex justify-between items-center p-4 text-left font-semibold">
+                                <span>${dica.title}</span>
+                                <span class="dica-arrow transform transition-transform duration-300">▼</span>
+                            </button>
+                            <div class="dica-content overflow-hidden max-h-0 transition-all duration-500 ease-in-out">
+                                <p class="p-4 pt-0 text-gray-600">${dica.content}</p>
+                            </div>
+                        </div>
+                    `;
+                    dicasContainer.innerHTML += dicaHTML;
+                });
+
+                dicasContainer.querySelectorAll('.dica-header').forEach(header => {
+                    header.addEventListener('click', () => {
+                        const content = header.nextElementSibling;
+                        const arrow = header.querySelector('.dica-arrow');
+                        if (content.style.maxHeight) {
+                            content.style.maxHeight = null;
+                            arrow.style.transform = 'rotate(0deg)';
+                        } else {
+                            document.querySelectorAll('.dica-content').forEach(c => c.style.maxHeight = null);
+                            document.querySelectorAll('.dica-arrow').forEach(a => a.style.transform = 'rotate(0deg)');
+                            content.style.maxHeight = content.scrollHeight + "px";
+                            arrow.style.transform = 'rotate(180deg)';
+                        }
+                    });
+                });
+            }
+
+            document.querySelectorAll('.score-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    document.querySelectorAll('.score-btn').forEach(btn => btn.classList.remove('ring-4', 'ring-blue-400'));
+                    button.classList.add('ring-4', 'ring-blue-400');
+                    const score = button.dataset.score;
+                    renderOpcoes(score);
+                    
+                    let feedbackText = '';
+                    if(score === 'alto') feedbackText = 'Seu score é ótimo! Você tem acesso às melhores condições e a maioria das opções são recomendadas.';
+                    if(score === 'medio') feedbackText = 'Com um score médio, você tem boas opções. Foque naquelas com análise mais flexível para aumentar suas chances.';
+                    if(score === 'baixo') feedbackText = 'Seu score requer atenção. As opções recomendadas são aquelas sem análise de crédito ou com garantia, como o consignado.';
+                    
+                    perfilFeedback.textContent = feedbackText;
+                    perfilFeedback.classList.remove('opacity-0');
+
+                });
+            });
+
+            const ctx = document.getElementById('creditChart').getContext('2d');
+            const creditChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.opcoes.map(op => op.title),
+                    datasets: [{
+                        label: data.comparador.velocidade.label,
+                        data: data.comparador.velocidade.data,
+                        backgroundColor: data.comparador.velocidade.backgroundColor,
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: { display: false }
+                        },
+                        y: {
+                            grid: { color: '#e5e7eb' }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` Pontuação: ${context.raw}`;
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: data.comparador.velocidade.label,
+                            font: { size: 16 }
+                        }
+                    }
+                }
+            });
+
+            document.querySelectorAll('.filter-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    const filter = button.dataset.filter;
+                    const filterData = data.comparador[filter];
+                    
+                    creditChart.data.datasets[0].data = filterData.data;
+                    creditChart.data.datasets[0].backgroundColor = filterData.backgroundColor;
+                    creditChart.options.plugins.title.text = filterData.label;
+                    creditChart.update();
+                    
+                    document.querySelectorAll('.filter-btn').forEach(btn => {
+                        btn.classList.remove('bg-blue-500', 'text-white');
+                        btn.classList.add('bg-gray-200', 'text-gray-800');
+                    });
+                    button.classList.add('bg-blue-500', 'text-white');
+                    button.classList.remove('bg-gray-200', 'text-gray-800');
+                });
+            });
+
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    document.querySelector(this.getAttribute('href')).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+            
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('nav a');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        navLinks.forEach(link => {
+                            link.removeAttribute('aria-current');
+                            if (link.getAttribute('href').substring(1) === entry.target.id) {
+                                link.setAttribute('aria-current', 'page');
+                            }
+                        });
+                    }
+                });
+            }, { rootMargin: "-50% 0px -50% 0px" });
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+
+            renderOpcoes();
+            renderDicas();
+        });
+    </script>
+</body>
+</html>
